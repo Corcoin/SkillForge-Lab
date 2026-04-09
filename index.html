@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SkillForge Lab Web3</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+    }
+
+    button {
+      padding: 10px;
+      margin: 10px;
+      background: #22c55e;
+      border: none;
+      cursor: pointer;
+    }
+
+    textarea {
+      width: 90%;
+      height: 200px;
+      background: black;
+      color: #00ffcc;
+    }
+
+    #app {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🔥 SkillForge Lab Web3</h1>
+
+<button onclick="connectWallet()">🔗 Connect MetaMask</button>
+<p id="wallet"></p>
+
+<div id="app">
+
+  <h3>💰 Your Balance</h3>
+  <p>SFT: <span id="sft">0</span></p>
+  <p>SFI: <span id="sfi">0</span></p>
+
+  <h2 id="lesson"></h2>
+
+  <textarea id="editor"></textarea><br>
+  <button onclick="check()">Check</button>
+
+  <p id="result"></p>
+
+</div>
+
+<script>
+
+// WALLET
+let account = null;
+
+async function connectWallet() {
+  if (window.ethereum) {
+    const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+    account = accounts[0];
+
+    document.getElementById("wallet").innerHTML = "Connected: " + account;
+    document.getElementById("app").style.display = "block";
+  } else {
+    alert("Install MetaMask");
+  }
+}
+
+// GAME SYSTEM
+let level = 1;
+let phase = 1;
+
+// TOKEN STORAGE
+let sft = 0;
+let sfi = 0;
+
+function updateBalances() {
+  document.getElementById("sft").innerText = sft;
+  document.getElementById("sfi").innerText = sfi;
+}
+
+// CHALLENGES
+function getChallenge(level) {
+  if (level === 1) {
+    return {
+      instruction: "Create user = {}",
+      answer: "user = {}"
+    };
+  }
+
+  if (level === 2) {
+    return {
+      instruction: 'Add "name": "Alice"',
+      answer: '"name": "Alice"'
+    };
+  }
+
+  if (level === 3) {
+    return {
+      instruction: 'Access user["name"]',
+      answer: 'user["name"]'
+    };
+  }
+
+  return {
+    instruction: "Create nested data and access it",
+    answer: "["
+  };
+}
+
+// LOAD
+function loadLesson() {
+  let challenge = getChallenge(level);
+
+  if (phase === 1) {
+    document.getElementById("lesson").innerHTML =
+      "Level " + level + " — Copy:<br><pre>" + challenge.answer + "</pre>";
+  }
+
+  if (phase === 2) {
+    document.getElementById("lesson").innerHTML =
+      "Level " + level + " — Repeat from memory";
+  }
+
+  if (phase === 3) {
+    document.getElementById("lesson").innerHTML =
+      "Level " + level + " — Your turn:<br>" + challenge.instruction;
+  }
+
+  document.getElementById("editor").value = "";
+}
+
+// CHECK
+function normalize(x) {
+  return x.replace(/\s/g, "").toLowerCase();
+}
+
+function check() {
+  let code = document.getElementById("editor").value;
+  let challenge = getChallenge(level);
+
+  if (normalize(code).includes(normalize(challenge.answer))) {
+
+    if (phase === 1) {
+      document.getElementById("result").innerHTML = "✅ Repeat it";
+      phase = 2;
+    } 
+    else if (phase === 2) {
+      document.getElementById("result").innerHTML = "🔥 Now do it yourself";
+      phase = 3;
+    } 
+    else {
+      document.getElementById("result").innerHTML = "🚀 Level Complete! +10 SFT";
+
+      // REWARD
+      sft += 10;
+
+      // BONUS → convert to SFI every 50
+      if (sft >= 50) {
+        sfi += 1;
+        sft = 0;
+        document.getElementById("result").innerHTML += "<br>⚡ Converted to 1 SFI!";
+      }
+
+      updateBalances();
+
+      level++;
+      phase = 1;
+    }
+
+    loadLesson();
+
+  } else {
+    document.getElementById("result").innerHTML = "❌ Try again";
+  }
+}
+
+loadLesson();
+
+</script>
+
+</body>
+</html>
